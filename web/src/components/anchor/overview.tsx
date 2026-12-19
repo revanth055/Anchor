@@ -381,7 +381,7 @@ function ActivityChart({ buckets }: { buckets: Bucket[] }) {
             const h = (bk.started / max) * 100;
             return (
               <button
-                key={bk.start}
+                key={i} // Slots stay put while the window slides, so bars ease to new heights instead of regrowing.
                 ref={(el) => {
                   btns.current[i] = el;
                 }}

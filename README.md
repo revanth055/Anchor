@@ -1,8 +1,40 @@
 # Anchor
 
-**[Dashboard preview](https://revanth055.github.io/Anchor/)**: a read-only build of the Operator Dashboard running on runs recorded from a real Anchor runtime. Clone the repo and run `npm run dashboard` to start, retry and cancel runs yourself.
+A durable workflow runtime for TypeScript. Anchor checkpoints every step of a multi-step workflow in PostgreSQL, so a run that crashes halfway picks up where it stopped instead of starting over or running a step twice.
 
-A durable runtime for multi-step TypeScript workflows that checkpoints each step in PostgreSQL, resumes after worker crashes, retries with exponential backoff, and pauses for durable sleeps and human/external events.
+**[Open the dashboard preview](https://revanth055.github.io/Anchor/)**: a read-only build of the Operator Dashboard, running on 16 runs recorded from a real Anchor runtime.
+
+![Anchor Operator Dashboard, overview page](docs/screenshots/overview-light.webp)
+
+## Why it exists
+
+Workflows like taking a payment, onboarding a user or syncing data have several steps, and the process running them can die between any two. If it dies after charging a card but before recording the order, a naive retry charges the customer again. Workflows that wait for a person, such as a manager approving a payout, are harder still: they can sit for days, across deploys and restarts.
+
+Anchor lets you write these as ordinary `async` functions. Each `ctx.step(...)` result is saved to the database the moment it finishes. When a worker crashes, another worker claims the run, replays the function, skips every step that already completed, and carries on from the one that was interrupted. `ctx.sleep("48h")` and `ctx.waitForEvent("approval")` park the run in the database instead of holding a process open, so a run can wait a week and still resume exactly where it left off.
+
+How it holds up:
+
+- **No double work across workers.** Workers claim runs with `SELECT ... FOR UPDATE SKIP LOCKED` and hold a lease they renew by heartbeat. Every write is fenced on that lease, so a stalled worker can't overwrite the one that took over.
+- **Safe side effects.** Each step gets a stable `idempotencyKey` to pass to payment, email or webhook APIs, so a step that re-runs after a crash doesn't repeat its effect downstream.
+- **Clear failures.** Retries use exponential backoff with jitter and per-step timeouts. If someone edits a workflow while runs are in flight and the step order no longer matches, the run fails with a `DivergenceError` instead of doing something unexpected.
+- **Tested under load.** The suite runs 1,000 workflows across 10 concurrent workers and checks that every step ran exactly once. It also kills a worker mid-step, sleeps 48 hours on a fake clock, and checks retries and cancellation.
+
+## Operator Dashboard
+
+A React dashboard ships with the runtime. Operators can watch runs live, step through each run's timeline, send the events a run is waiting for, and retry or cancel runs.
+
+| | |
+|---|---|
+| ![Overview in dark mode, with status tiles, health gauge and activity chart](docs/screenshots/overview-dark.webp) | ![A completed order run, showing its five checkpointed steps and the approval event](docs/screenshots/run-detail-dark.webp) |
+| **Overview** in dark mode: run counts, success rate, activity and the runs that need someone | **Run timeline**: every checkpointed step with its result, timing and the events it consumed |
+| ![A failed data-sync run with its error and stack trace](docs/screenshots/failed-run-light.webp) | ![Workflows page with run counts and success rate per workflow](docs/screenshots/workflows-dark.webp) |
+| **Failed run**: the error, the step that failed and a one-click retry | **Workflows**: each workflow's runs, active count, failures and success rate |
+
+## Tech stack
+
+- **Runtime:** TypeScript on Node.js, PostgreSQL via `pg`, or embedded [PGlite](https://pglite.dev) when no database is configured
+- **Dashboard:** React 19, Vite, Tailwind CSS 4, Motion, lucide icons, with a WebGL 2 glass effect on buttons
+- **Tests:** Vitest, with a deterministic `TestHarness`, `FakeClock` and crash injection
 
 ## Features
 
