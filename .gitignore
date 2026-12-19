@@ -1,8 +1,9 @@
 # Dependencies
 node_modules/
 
-# Build output (the runtime and the dashboard bundle)
+# Build output (the runtime, the dashboard bundle and the Pages preview)
 dist/
+pages/
 *.tsbuildinfo
 .vite/
 
@@ -18,6 +19,7 @@ coverage/
 
 # Editor, OS and local agent settings
 .claude/
+.github/modernize/
 .vscode/
 .idea/
 .DS_Store

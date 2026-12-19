@@ -74,7 +74,60 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 const runPath = (id: string) => `/api/runs/${encodeURIComponent(id)}`;
 
-export const api = {
+/** The GitHub Pages build: no server, so it reads runs recorded from a real Anchor runtime. */
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+
+interface Fixture {
+  workflows: string[];
+  runs: Run[];
+  timelines: Record<string, Timeline>;
+}
+
+let fixture: Promise<Fixture> | null = null;
+
+/** Loads the recorded runs once, moving every timestamp so the newest one reads as a minute ago. */
+function demoData(): Promise<Fixture> {
+  fixture ??= import("@/demo/fixture.json").then((m) => {
+    const data = structuredClone(m.default) as unknown as Fixture;
+    const newest = Math.max(...data.runs.map((r) => Date.parse(r.updated_at)));
+    const shift = Date.now() - 60_000 - newest;
+    const move = (o: Record<string, unknown> | null) => {
+      if (!o) return;
+      for (const [k, v] of Object.entries(o)) {
+        if (typeof v === "string" && (k.endsWith("_at") || k === "lease_until")) o[k] = new Date(Date.parse(v) + shift).toISOString();
+      }
+    };
+    for (const r of data.runs) move(r as unknown as Record<string, unknown>);
+    for (const t of Object.values(data.timelines)) {
+      move(t.run as unknown as Record<string, unknown>);
+      t.steps.forEach((x) => move(x as unknown as Record<string, unknown>));
+      t.events.forEach((x) => move(x as unknown as Record<string, unknown>));
+      move(t.timer as unknown as Record<string, unknown> | null);
+    }
+    return data;
+  });
+  return fixture;
+}
+
+const previewOnly = (): Promise<never> =>
+  Promise.reject(new Error("This is a read-only preview. Clone the repo and run npm run dashboard to start, retry or cancel runs."));
+
+const demoApi = {
+  workflows: () => demoData().then((d) => d.workflows),
+  runs: () => demoData().then((d) => d.runs),
+  timeline: (id: string) =>
+    demoData().then((d) => {
+      const t = d.timelines[id];
+      if (!t) throw new Error("Run not found");
+      return t;
+    }),
+  start: (_workflow: string, _input: unknown): Promise<Run> => previewOnly(),
+  retry: (_id: string): Promise<Run> => previewOnly(),
+  cancel: (_id: string): Promise<Run> => previewOnly(),
+  sendEvent: (_id: string, _key: string, _payload: unknown): Promise<RunEvent> => previewOnly(),
+};
+
+const serverApi = {
   workflows: () => request<{ workflows: string[] }>("/api/workflows").then((r) => r.workflows),
   runs: () => request<{ runs: Run[] }>("/api/runs?limit=200").then((r) => r.runs),
   timeline: (id: string) => request<Timeline>(runPath(id)),
@@ -83,6 +136,8 @@ export const api = {
   cancel: (id: string) => request<{ run: Run }>(`${runPath(id)}/cancel`, post({ reason: "Cancelled from the dashboard" })).then((r) => r.run),
   sendEvent: (id: string, key: string, payload: unknown) => request<{ event: RunEvent }>(`${runPath(id)}/events`, post({ key, payload })).then((r) => r.event),
 };
+
+export const api = DEMO ? demoApi : serverApi;
 
 export type Connection = "connecting" | "live" | "paused" | "offline";
 

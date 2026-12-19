@@ -1,5 +1,7 @@
 # Anchor
 
+**[Dashboard preview](https://revanth055.github.io/Anchor/)**: a read-only build of the Operator Dashboard running on runs recorded from a real Anchor runtime. Clone the repo and run `npm run dashboard` to start, retry and cancel runs yourself.
+
 A durable runtime for multi-step TypeScript workflows that checkpoints each step in PostgreSQL, resumes after worker crashes, retries with exponential backoff, and pauses for durable sleeps and human/external events.
 
 ## Features

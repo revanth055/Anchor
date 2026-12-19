@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 const api = process.env.ANCHOR_API ?? "http://127.0.0.1:3100";
 
 export default defineConfig({
+  // GitHub Pages serves the preview from /Anchor/; the server build stays at /.
+  base: process.env.VITE_BASE ?? "/",
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: { outDir: "../dist/dashboard", emptyOutDir: true },

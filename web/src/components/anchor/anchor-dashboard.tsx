@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Anchor, Bell, LayoutGrid, ListChecks, Monitor, Moon, Plus, RefreshCw, Sun, Workflow } from "lucide-react";
+import { Anchor, Bell, ExternalLink, LayoutGrid, ListChecks, Monitor, Moon, Plus, RefreshCw, Sun, Workflow } from "lucide-react";
 import { EXPO, Odometer, RiseTitle, STYLE } from "@/components/ui/corbel-sales-dashboard";
 import { GlassButton } from "@/components/ui/glass-button";
-import { api, useAnchor, type Connection, type RunStatus } from "@/lib/api";
+import { DEMO, api, useAnchor, type Connection, type RunStatus } from "@/lib/api";
 import { ACTIVE, id8, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { NewRunSheet } from "./new-run";
@@ -336,7 +336,7 @@ function Shell() {
 
           <div className="flex items-center gap-2 justify-self-end">
             <div className="glass inline-flex h-9 items-center gap-2 rounded-[12px] pl-3 pr-3.5 text-[13px] font-semibold" title={c.label}>
-              <span className={cn("relative h-[7px] w-[7px] rounded-full bg-current", conn === "live" && refreshMs > 0 && "cb-ping")} style={{ color: c.colour }} aria-hidden="true" />
+              <span className={cn("relative h-[7px] w-[7px] rounded-full bg-current", !DEMO && conn === "live" && refreshMs > 0 && "cb-ping")} style={{ color: c.colour }} aria-hidden="true" />
               <Odometer value={active} />
               <span className="font-medium text-[var(--cb-muted)] max-md:hidden">active</span>
               <span className="sr-only">
@@ -353,6 +353,16 @@ function Shell() {
         <main className="cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7">
           <div className="mb-5 flex min-h-12 items-center gap-4 max-md:mb-4">
             <RiseTitle key={view} text={VIEWS.find((v) => v.id === view)?.label ?? ""} />
+            {DEMO && (
+              <a
+                href="https://github.com/revanth055/Anchor"
+                className="glass inline-flex h-7 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-[var(--cb-muted)] hover:text-[var(--cb-text)]"
+                title="Runs recorded from a real Anchor runtime. Clone the repo to run it yourself."
+              >
+                <ExternalLink size={13} aria-hidden="true" />
+                Preview with recorded runs
+              </a>
+            )}
             {conn === "offline" && (
               <span className="inline-flex h-7 items-center gap-1.5 rounded-[9px] bg-[color-mix(in_srgb,var(--st-red)_12%,transparent)] px-2.5 text-[12.5px] font-semibold text-[var(--st-red)]">
                 <StatusGlyph status="failed" size={14} />
