@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output (the runtime and the dashboard bundle)
+dist/
+*.tsbuildinfo
+.vite/
+
+# Local data and secrets
+.anchor-data/
+.env
+.env.*
+!.env.example
+
+# Test and tool output
+coverage/
+*.log
+
+# Editor, OS and local agent settings
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
